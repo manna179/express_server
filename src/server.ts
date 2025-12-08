@@ -1,54 +1,49 @@
-import express, { Request, Response } from "express";
+import express, { NextFunction, Request, Response } from "express";
+import config from "./config";
+import initDB, { pool } from "./config/db";
+import logger from "./middleware/logger";
+import { userRoute } from "./modules/user/user.routes";
+import { todoRoutes } from "./modules/todo/todos.route";
+import { authRoutes } from "./modules/auth/auth.routes";
 
-import { Pool } from "pg";
-import dotenv from "dotenv";
-import path from "path"
-dotenv.config({path:path.join(process.cwd(),'.env')})
+
+
 const app = express();
-const port = 5000;
-
+const port = config.port;
 // parser
 app.use(express.json());
-// app.use(express.urlencoded())
+// app.use(express.urlencoded());
 
-// DB
-const pool = new Pool({
-  connectionString: `${process.env.CONNECTION_STR}`,
-});
-
-const initDB = async () => {
-  await pool.query(`CREATE TABLE IF NOT EXISTS users(
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(100) NOT NULL,
-            email VARCHAR(75) UNIQUE NOT NULL,
-            age INT,
-            phone VARCHAR(15),
-            address TEXT,
-            created_at TIMESTAMP DEFAULT NOW(),
-            updated_at TIMESTAMP DEFAULT NOW()
-        )`);
-  await pool.query(`
-            CREATE TABLE IF NOT EXISTS todos(
-            id SERIAL PRIMARY KEY,
-            user_id INT REFERENCES users(id) ON DELETE CASCADE,
-            title VARCHAR(200) NOT NULL,
-            description TEXT,
-            completed BOOLEAN DEFAULT false,
-            due_date DATE,
-             created_at TIMESTAMP DEFAULT NOW(),
-            updated_at TIMESTAMP DEFAULT NOW()
-            )
-            
-            `);
-};
+// initializing DB
 initDB();
 
+// logger middleware
+
+
 app.get("/", (req: Request, res: Response) => {
-  res.send("Hello World! next level development class!!!!");
+  res.send("Hello Next Level Developers!");
 });
-app.post("/", (req: Request, res: Response) => {
-  console.log(req.body);
-  res.send("api is working for post route!!");
+
+//users CRUD
+app.use("/users",userRoute)
+
+
+
+// todos crud
+
+
+app.use("/todos",todoRoutes)
+
+// auth routes 
+
+app.use("/auth",authRoutes)
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Route not found",
+    path: req.path,
+  });
 });
 
 app.listen(port, () => {
