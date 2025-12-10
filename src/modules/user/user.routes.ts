@@ -1,6 +1,8 @@
 import express, { Request, Response } from "express";
 import { pool } from "../../config/db";
 import { userController } from "./user.controller";
+import logger from "../../middleware/logger";
+import auth from "../../middleware/auth";
 
 
 
@@ -10,9 +12,9 @@ import { userController } from "./user.controller";
 
  router.post("/",userController.createUser)
 
-router.get("/",userController.getUser)
+router.get("/",logger,auth("admin"), userController.getUser)
 
-router.get("/:id",userController.getSingleUser)
+router.get("/:id", auth("admin","user"), userController.getSingleUser)
 
 router.put("/:id",userController.updateUser)
 
